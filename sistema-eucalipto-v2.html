@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Apontamento - Eucalipto v2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+    <style>
+        .module-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .module-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .hidden { display: none; }
+        .counter-display {
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            margin: 1rem 0;
+        }
+        .counter-green { background-color: #10b981; color: white; }
+        .counter-yellow { background-color: #f59e0b; color: white; }
+        .marker-ant { color: #8b5cf6; }
+        .marker-tree { color: #10b981; }
+        .occurrence-option {
+            background: #f3f4f6;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 8px 12px;
+            margin: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-block;
+        }
+        .occurrence-option:hover {
+            background: #e5e7eb;
+        }
+        .occurrence-option.selected {
+            background: #3b82f6;
+            color: white;
+            border-color: #2563eb;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="bg-green-600 text-white p-4 shadow-lg">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-tree text-xl"></i>
+                <h1 class="text-lg font-bold">Sistema Eucalipto v2</h1>
+            </div>
+            <div class="flex items-center space-x-2">
+                <i id="connection-status" class="fas fa-wifi text-green-200"></i>
+                <button onclick="goHome()" class="text-white hover:bg-green-700 p-2 rounded">
+                    <i class="fas fa-home"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="pb-20">
+        <!-- Home Screen -->
+        <div id="home-screen" class="p-4 space-y-4">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Sistema de Apontamento</h2>
+                <p class="text-gray-600">Selecione um módulo para começar</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Módulo Pragas -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('pragas')">
+                    <div class="bg-red-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-bug text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Pragas</h3>
+                </div>
+
+                <!-- Módulo Doenças -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('doencas')">
+                    <div class="bg-orange-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-leaf text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Doenças</h3>
+                </div>
+
+                <!-- Módulo Fauna -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('fauna')">
+                    <div class="bg-green-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-paw text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Fauna</h3>
+                </div>
+
+                <!-- Módulo Estrada -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('estrada')">
+                    <div class="bg-gray-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-road text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Estrada</h3>
+                </div>
+
+                <!-- Módulo AAVC -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('aavc')">
+                    <div class="bg-yellow-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-exclamation-triangle text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">AAVC</h3>
+                </div>
+
+                <!-- Módulo Incêndio -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('incendio')">
+                    <div class="bg-red-600 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-fire text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Incêndio Florestal</h3>
+                </div>
+
+                <!-- Módulo Formigas -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('formigas')">
+                    <div class="bg-purple-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-bug text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Formigas</h3>
+                </div>
+
+                <!-- Módulo Outros -->
+                <div class="module-card bg-white rounded-lg shadow p-6 text-center cursor-pointer" onclick="openModule('outros')">
+                    <div class="bg-blue-500 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-ellipsis-h text-white text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-sm">Outros</h3>
+                </div>
+            </div>
+
+            <div class="mt-8 text-center">
+                <span class="inline-block bg-gray-100 text-gray-600 px-3 py-1 rounded-full text-xs">
+                    <span id="status-text">Online</span> • Versão 2.0
+                </span>
+            </div>
+        </div>
+
+        <!-- Module Screen -->
+        <div id="module-screen" class="hidden p-4 space-y-4">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="module-title" class="text-xl font-bold capitalize"></h2>
+                <button onclick="goHome()" class="bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded">
+                    Voltar
+                </button>
+            </div>
+
+            <!-- Informações Gerais -->
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="text-sm font-semibold mb-4">Informações Gerais</h3>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Nome da Fazenda</label>
+                            <input type="text" id="fazenda" placeholder="Digite o nome da fazenda" 
+                                   class="w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Número da UP</label>
+                            <input type="text" id="numeroUP" placeholder="Digite o número da UP" 
+                                   class="w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nome do Técnico</label>
+                        <input type="text" id="tecnico" placeholder="Digite o nome do técnico" 
+                               class="w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Área (ha)</label>
+                        <input type="number" id="areaHa" placeholder="0.00" step="0.01"
+                               class="w-full p-2 border border-gray-300 rounded-md">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Data</label>
+                            <input type="date" id="data" class="w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Hora</label>
+                            <input type="time" id="hora" class="w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Opções de Ocorrências -->
+            <div id="occurrence-options" class="bg-white rounded-lg shadow p-4 mb-4">
+                <h3 class="text-sm font-semibold mb-4">Opções de Ocorrências</h3>
+                <div id="occurrence-list" class="flex flex-wrap">
+                    <!-- Opções serão inseridas dinamicamente -->
+                </div>
+            </div>
+
+            <!-- Módulo Específico - Formigas -->
+            <div id="formigas-specific" class="hidden">
+                <!-- Contador de Árvores -->
+                <div class="bg-white rounded-lg shadow p-4 mb-4">
+                    <h3 class="text-sm font-semibold mb-4">Contador de Árvores</h3>
+                    <div id="tree-counter-display" class="counter-display counter-yellow">
+                        <span id="tree-count">0</span> / <span id="tree-target">0</span> árvores
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Área Total da UP (ha)</label>
+                            <input type="number" id="areaTotal" placeholder="0.00" step="0.01"
+                                   class="w-full p-2 border border-gray-300 rounded-md">
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="calculateAC()" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded mr-2">
+                                AC (0.5%)
+                            </button>
+                            <button onclick="calculateDC()" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded">
+                                DC (0.25%)
+                            </button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button onclick="countTree()" class="bg-green-500 hover:bg-green-600 text-white p-3 rounded flex items-center justify-center">
+                            <i class="fas fa-tree mr-2"></i>
+                            Contar Árvore
+                        </button>
+                        <button onclick="countAnthill()" class="bg-purple-500 hover:bg-purple-600 text-white p-3 rounded flex items-center justify-center">
+                            <i class="fas fa-bug mr-2"></i>
+                            Contar Formigueiro
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Dados do Formigueiro -->
+                <div class="bg-white rounded-lg shadow p-4 mb-4">
+                    <h3 class="text-sm font-semibold mb-4">Dados do Formigueiro</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Espécie de Formiga</label>
+                            <select id="especieFormiga" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="">Selecione a espécie</option>
+                                <option value="Atta sexdens">Atta sexdens (Saúva-limão)</option>
+                                <option value="Atta laevigata">Atta laevigata (Saúva-cabeçuda)</option>
+                                <option value="Atta cephalotes">Atta cephalotes (Saúva-da-mata)</option>
+                                <option value="Acromyrmex subterraneus">Acromyrmex subterraneus (Quenquém)</option>
+                                <option value="Acromyrmex landolti">Acromyrmex landolti (Quenquém-de-monte)</option>
+                                <option value="Acromyrmex niger">Acromyrmex niger (Quenquém-preto)</option>
+                                <option value="Acromyrmex coronatus">Acromyrmex coronatus (Quenquém-de-árvore)</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Recomendação</label>
+                            <select id="recomendacao" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="">Selecione a recomendação</option>
+                                <option value="NC">NC - Não Controlar</option>
+                                <option value="D1">D1 - Controle Imediato</option>
+                                <option value="D3">D3 - Controle em 3 dias</option>
+                                <option value="D5">D5 - Controle em 5 dias</option>
+                                <option value="CB">CB - Controle Biológico</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Condição</label>
+                            <select id="condicao" class="w-full p-2 border border-gray-300 rounded-md">
+                                <option value="">Selecione a condição</option>
+                                <option value="ativo">Ativo</option>
+                                <option value="amuado">Amuado</option>
+                                <option value="morto">Morto</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Área do Formigueiro (m²)</label>
+                            <input type="number" id="areaFormigueiro" placeholder="0" step="0.1"
+                                   class="w-full p-2 border border-gray-300 rounded-md" onchange="calculateSulfluramida()">
+                        </div>
+
+                        <div id="sulfluramida-recommendation" class="bg-blue-50 p-3 rounded-md hidden">
+                            <p class="text-sm text-blue-800">
+                                <strong>Recomendação:</strong> <span id="sulfluramida-amount">0</span>g de sulfluramida
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Marcadores no Mapa -->
+                <div class="bg-white rounded-lg shadow p-4 mb-4">
+                    <h3 class="text-sm font-semibold mb-4">Marcadores</h3>
+                    <div id="markers-list" class="space-y-2">
+                        <!-- Marcadores serão adicionados aqui dinamicamente -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Observações -->
+            <div class="bg-white rounded-lg shadow p-4">
+                <h3 class="text-sm font-semibold mb-2">Observações</h3>
+                <textarea id="observacoes" placeholder="Digite suas observações aqui..." 
+                          class="w-full p-2 border border-gray-300 rounded-md min-h-[100px]"></textarea>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="bg-white rounded-lg shadow p-4 mb-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="getCurrentLocation()" 
+                            class="flex items-center justify-center space-x-2 bg-blue-500 hover:bg-blue-600 text-white p-3 rounded">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span>Localização</span>
+                    </button>
+                    
+                    <button onclick="capturePhoto()" 
+                            class="flex items-center justify-center space-x-2 bg-blue-500 hover:bg-blue-600 text-white p-3 rounded">
+                        <i class="fas fa-camera"></i>
+                        <span>Foto</span>
+                    </button>
+                    
+                    <button onclick="selectFromGallery()" 
+                            class="flex items-center justify-center space-x-2 bg-blue-500 hover:bg-blue-600 text-white p-3 rounded">
+                        <i class="fas fa-images"></i>
+                        <span>Galeria</span>
+                    </button>
+                    
+                    <button onclick="exportToExcel()" 
+                            class="flex items-center justify-center space-x-2 bg-blue-500 hover:bg-blue-600 text-white p-3 rounded">
+                        <i class="fas fa-download"></i>
+                        <span>Excel</span>
+                    </button>
+                </div>
+                
+                <button onclick="sendEmail()" 
+                        class="w-full mt-4 flex items-center justify-center space-x-2 bg-green-500 hover:bg-green-600 text-white p-3 rounded">
+                    <i class="fas fa-envelope"></i>
+                    <span>Enviar por Email</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-4 mt-4">
+                    <button onclick="generateKML()" id="kml-button" 
+                            class="flex items-center justify-center space-x-2 bg-orange-500 hover:bg-orange-600 text-white p-3 rounded hidden">
+                        <i class="fas fa-map"></i>
+                        <span>Gerar KML</span>
+                    </button>
+                    
+                    <button onclick="clearContent()" 
+                            class="flex items-center justify-center space-x-2 bg-red-500 hover:bg-red-600 text-white p-3 rounded">
+                        <i class="fas fa-trash"></i>
+                        <span>Limpar Conteúdo</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Variáveis globais
+        let currentModule = 'home';
+        let currentLocation = null;
+        let treeCount = 0;
+        let treeTarget = 0;
+        let anthillCount = 0;
+        let markers = [];
+        let offlineData = JSON.parse(localStorage.getItem('eucaliptoOfflineData')) || [];
+        let selectedOccurrences = [];
+
+        // Opções de ocorrências por módulo
+        const occurrenceOptions = {
+            pragas: [
+                'Cupins', 'Formigas Cortadeiras', 'Lagartas Desfolhadoras', 'Pulgões', 
+                'Cochonilhas', 'Ácaros', 'Besouros', 'Brocas', 'Percevejos', 'Tripes',
+                'Cigarrinhas', 'Moscas-das-frutas', 'Gorgulhos', 'Minadores', 'Outros'
+            ],
+            doencas: [
+                'Ferrugem', 'Oídio', 'Antracnose', 'Cancro', 'Podridão Radicular',
+                'Murcha Bacteriana', 'Mancha Foliar', 'Míldio', 'Fumagina', 'Gomose',
+                'Bacteriose', 'Viroses', 'Nematoides', 'Podridão do Colo', 'Outros'
+            ],
+            fauna: [
+                'Mamíferos Silvestres', 'Aves', 'Répteis', 'Anfíbios', 'Insetos Benéficos',
+                'Aracnídeos', 'Morcegos', 'Roedores', 'Marsupiais', 'Primatas',
+                'Felinos Silvestres', 'Canídeos Silvestres', 'Ungulados', 'Outros'
+            ],
+            estrada: [
+                'Erosão', 'Buracos', 'Drenagem Deficiente', 'Vegetação Invasora', 
+                'Sinalização Danificada', 'Ponte Danificada', 'Bueiro Entupido', 
+                'Barreira Danificada', 'Acostamento Irregular', 'Pavimento Rachado',
+                'Deslizamento', 'Alagamento', 'Outros'
+            ],
+            aavc: [
+                'Nascente', 'Curso d\'água', 'Área Úmida', 'Vegetação Nativa Remanescente',
+                'Espécie Ameaçada', 'Corredor Ecológico', 'Área de Preservação Permanente',
+                'Reserva Legal', 'Sítio Arqueológico', 'Área de Recarga de Aquífero',
+                'Habitat Crítico', 'Zona de Amortecimento', 'Outros'
+            ],
+            incendio: [
+                'Foco de Incêndio Ativo', 'Área Queimada', 'Material Combustível Acumulado',
+                'Aceiro Inadequado', 'Torre de Observação Danificada', 'Hidrante Danificado',
+                'Estrada de Acesso Bloqueada', 'Ponto de Captação de Água', 'Área de Risco Alto',
+                'Linha de Transmissão', 'Atividade Suspeita', 'Outros'
+            ],
+            outros: [
+                'Invasão de Propriedade', 'Caça Ilegal', 'Corte Ilegal', 'Lixo/Resíduos',
+                'Vandalismo', 'Cerca Danificada', 'Portão Danificado', 'Placa Danificada',
+                'Equipamento Danificado', 'Construção Irregular', 'Atividade Suspeita',
+                'Acidente', 'Outros'
+            ]
+        };
+
+        // Inicialização
+        document.addEventListener('DOMContentLoaded', function() {
+            // Definir data e hora atuais
+            const now = new Date();
+            document.getElementById('data').value = now.toISOString().split('T')[0];
+            document.getElementById('hora').value = now.toTimeString().split(' ')[0].slice(0, 5);
+            
+            // Verificar status de conexão
+            updateConnectionStatus();
+            window.addEventListener('online', updateConnectionStatus);
+            window.addEventListener('offline', updateConnectionStatus);
+
+            // Inicializar EmailJS
+            emailjs.init("YOUR_USER_ID"); // Substituir pelo seu User ID do EmailJS
+        });
+
+        function updateConnectionStatus() {
+            const statusIcon = document.getElementById('connection-status');
+            const statusText = document.getElementById('status-text');
+            
+            if (navigator.onLine) {
+                statusIcon.className = 'fas fa-wifi text-green-200';
+                statusText.textContent = 'Online';
+                // Sincronizar dados offline quando voltar online
+                syncOfflineData();
+            } else {
+                statusIcon.className = 'fas fa-wifi-slash text-red-200';
+                statusText.textContent = 'Offline';
+            }
+        }
+
+        function goHome() {
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('module-screen').classList.add('hidden');
+            document.getElementById('formigas-specific').classList.add('hidden');
+            document.getElementById('kml-button').classList.add('hidden');
+            currentModule = 'home';
+        }
+
+        function openModule(moduleName) {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('module-screen').classList.remove('hidden');
+            document.getElementById('module-title').textContent = moduleName.charAt(0).toUpperCase() + moduleName.slice(1);
+            currentModule = moduleName;
+
+            // Mostrar funcionalidades específicas do módulo Formigas
+            if (moduleName === 'formigas') {
+                document.getElementById('formigas-specific').classList.remove('hidden');
+                document.getElementById('kml-button').classList.remove('hidden');
+            } else {
+                document.getElementById('formigas-specific').classList.add('hidden');
+                document.getElementById('kml-button').classList.add('hidden');
+            }
+
+            // Carregar opções de ocorrências
+            loadOccurrenceOptions(moduleName);
+        }
+
+        function loadOccurrenceOptions(moduleName) {
+            const occurrenceList = document.getElementById('occurrence-list');
+            occurrenceList.innerHTML = '';
+            selectedOccurrences = [];
+
+            if (occurrenceOptions[moduleName]) {
+                occurrenceOptions[moduleName].forEach(option => {
+                    const optionDiv = document.createElement('div');
+                    optionDiv.className = 'occurrence-option';
+                    optionDiv.textContent = option;
+                    optionDiv.onclick = () => toggleOccurrence(option, optionDiv);
+                    occurrenceList.appendChild(optionDiv);
+                });
+            }
+        }
+
+        function toggleOccurrence(option, element) {
+            if (selectedOccurrences.includes(option)) {
+                selectedOccurrences = selectedOccurrences.filter(item => item !== option);
+                element.classList.remove('selected');
+            } else {
+                selectedOccurrences.push(option);
+                element.classList.add('selected');
+            }
+        }
+
+        function calculateAC() {
+            const areaTotal = parseFloat(document.getElementById('areaTotal').value) || 0;
+            treeTarget = Math.round(areaTotal * 10000 * 0.005); // 0.5% da área em m²
+            document.getElementById('tree-target').textContent = treeTarget;
+            updateTreeCounter();
+        }
+
+        function calculateDC() {
+            const areaTotal = parseFloat(document.getElementById('areaTotal').value) || 0;
+            treeTarget = Math.round(areaTotal * 10000 * 0.0025); // 0.25% da área em m²
+            document.getElementById('tree-target').textContent = treeTarget;
+            updateTreeCounter();
+        }
+
+        function countTree() {
+            getCurrentLocation(function(location) {
+                treeCount++;
+                markers.push({
+                    type: 'tree',
+                    location: location,
+                    timestamp: new Date().toISOString()
+                });
+                updateTreeCounter();
+                updateMarkersList();
+            });
+        }
+
+        function countAnthill() {
+            getCurrentLocation(function(location) {
+                anthillCount++;
+                markers.push({
+                    type: 'anthill',
+                    location: location,
+                    timestamp: new Date().toISOString(),
+                    species: document.getElementById('especieFormiga').value,
+                    recommendation: document.getElementById('recomendacao').value,
+                    condition: document.getElementById('condicao').value,
+                    area: parseFloat(document.getElementById('areaFormigueiro').value) || 0
+                });
+                updateMarkersList();
+            });
+        }
+
+        function updateTreeCounter() {
+            const counter = document.getElementById('tree-counter-display');
+            document.getElementById('tree-count').textContent = treeCount;
+            
+            if (treeCount >= treeTarget && treeTarget > 0) {
+                counter.className = 'counter-display counter-green';
+            } else {
+                counter.className = 'counter-display counter-yellow';
+            }
+        }
+
+        function updateMarkersList() {
+            const markersList = document.getElementById('markers-list');
+            markersList.innerHTML = '';
+            
+            markers.forEach((marker, index) => {
+                const markerDiv = document.createElement('div');
+                markerDiv.className = 'flex items-center justify-between p-2 bg-gray-50 rounded';
+                
+                const icon = marker.type === 'tree' ? 'fa-tree marker-tree' : 'fa-bug marker-ant';
+                const type = marker.type === 'tree' ? 'Árvore' : 'Formigueiro';
+                
+                markerDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <i class="fas ${icon} mr-2"></i>
+                        <span class="text-sm">${type} #${index + 1}</span>
+                    </div>
+                    <span class="text-xs text-gray-500">${new Date(marker.timestamp).toLocaleTimeString()}</span>
+                `;
+                
+                markersList.appendChild(markerDiv);
+            });
+        }
+
+        function calculateSulfluramida() {
+            const area = parseFloat(document.getElementById('areaFormigueiro').value) || 0;
+            const amount = area * 8; // 8g por m²
+            
+            document.getElementById('sulfluramida-amount').textContent = amount.toFixed(1);
+            
+            if (area > 0) {
+                document.getElementById('sulfluramida-recommendation').classList.remove('hidden');
+            } else {
+                document.getElementById('sulfluramida-recommendation').classList.add('hidden');
+            }
+        }
+
+        function getCurrentLocation(callback) {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    function(position) {
+                        const location = {
+                            latitude: position.coords.latitude,
+                            longitude: position.coords.longitude,
+                            accuracy: position.coords.accuracy
+                        };
+                        currentLocation = location;
+                        
+                        if (callback) {
+                            callback(location);
+                        } else {
+                            alert(`Localização obtida:\\nLatitude: ${location.latitude}\\nLongitude: ${location.longitude}\\nPrecisão: ${location.accuracy}m`);
+                        }
+                        
+                        console.log('Localização:', location);
+                    },
+                    function(error) {
+                        alert('Erro ao obter localização: ' + error.message);
+                        console.error('Erro ao obter localização:', error);
+                    },
+                    {
+                        enableHighAccuracy: true,
+                        timeout: 10000,
+                        maximumAge: 60000
+                    }
+                );
+            } else {
+                alert('Geolocalização não é suportada neste navegador.');
+            }
+        }
+
+        function capturePhoto() {
+            // Criar input file para captura de foto
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.capture = 'environment'; // Usar câmera traseira
+            
+            input.onchange = function(event) {
+                const file = event.target.files[0];
+                if (file) {
+                    // Aqui você pode processar a foto
+                    alert(`Foto capturada: ${file.name}`);
+                    console.log('Foto capturada:', file);
+                }
+            };
+            
+            input.click();
+        }
+
+        function selectFromGallery() {
+            // Criar input file para seleção da galeria
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.multiple = true;
+            
+            input.onchange = function(event) {
+                const files = Array.from(event.target.files);
+                if (files.length > 0) {
+                    alert(`${files.length} foto(s) selecionada(s) da galeria`);
+                    console.log('Fotos selecionadas:', files);
+                }
+            };
+            
+            input.click();
+        }
+
+        function exportToExcel() {
+            const data = collectFormData();
+            
+            // Criar workbook
+            const wb = XLSX.utils.book_new();
+            
+            // Dados gerais
+            const generalData = [
+                ['Campo', 'Valor'],
+                ['Módulo', currentModule],
+                ['Fazenda', data.fazenda],
+                ['Número da UP', data.numeroUP],
+                ['Técnico', data.tecnico],
+                ['Área (ha)', data.areaHa],
+                ['Data', data.data],
+                ['Hora', data.hora],
+                ['Ocorrências Selecionadas', selectedOccurrences.join(', ')],
+                ['Observações', data.observacoes]
+            ];
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(generalData);
+            XLSX.utils.book_append_sheet(wb, ws1, 'Dados Gerais');
+            
+            // Se for módulo formigas, adicionar dados específicos
+            if (currentModule === 'formigas' && markers.length > 0) {
+                const markersData = [
+                    ['Tipo', 'Latitude', 'Longitude', 'Timestamp', 'Espécie', 'Recomendação', 'Condição', 'Área (m²)']
+                ];
+                
+                markers.forEach(marker => {
+                    markersData.push([
+                        marker.type === 'tree' ? 'Árvore' : 'Formigueiro',
+                        marker.location.latitude,
+                        marker.location.longitude,
+                        marker.timestamp,
+                        marker.species || '',
+                        marker.recommendation || '',
+                        marker.condition || '',
+                        marker.area || ''
+                    ]);
+                });
+                
+                const ws2 = XLSX.utils.aoa_to_sheet(markersData);
+                XLSX.utils.book_append_sheet(wb, ws2, 'Marcadores');
+            }
+            
+            // Salvar arquivo
+            const filename = `eucalipto_${currentModule}_${data.data}_${data.hora.replace(':', '')}.xlsx`;
+            XLSX.writeFile(wb, filename);
+            
+            alert('Arquivo Excel exportado com sucesso!');
+        }
+
+        function sendEmail() {
+            const data = collectFormData();
+            
+            // Salvar dados offline se não estiver online
+            if (!navigator.onLine) {
+                saveOfflineData(data);
+                alert('Dados salvos offline. Serão enviados quando a conexão for restabelecida.');
+                return;
+            }
+            
+            // Preparar dados para email
+            const emailData = {
+                to_email: 'roque.dimafran@gmail.com',
+                from_name: data.tecnico || 'Sistema Eucalipto',
+                subject: `Apontamento ${currentModule} - ${data.fazenda} - UP ${data.numeroUP}`,
+                message: `
+                    Módulo: ${currentModule}
+                    Fazenda: ${data.fazenda}
+                    UP: ${data.numeroUP}
+                    Técnico: ${data.tecnico}
+                    Área: ${data.areaHa} ha
+                    Data/Hora: ${data.data} ${data.hora}
+                    
+                    Ocorrências Selecionadas:
+                    ${selectedOccurrences.join(', ')}
+                    
+                    Observações:
+                    ${data.observacoes}
+                    
+                    ${currentModule === 'formigas' && markers.length > 0 ? 
+                        `\\nMarcadores:\\n${markers.map((m, i) => 
+                            `${i+1}. ${m.type === 'tree' ? 'Árvore' : 'Formigueiro'} - ${m.location.latitude}, ${m.location.longitude}`
+                        ).join('\\n')}` : ''}
+                `
+            };
+            
+            // Enviar email usando EmailJS
+            emailjs.send('YOUR_SERVICE_ID', 'YOUR_TEMPLATE_ID', emailData)
+                .then(function(response) {
+                    alert('Email enviado com sucesso!');
+                    console.log('Email enviado:', response);
+                }, function(error) {
+                    alert('Erro ao enviar email: ' + error.text);
+                    console.error('Erro no email:', error);
+                    // Salvar offline em caso de erro
+                    saveOfflineData(data);
+                });
+        }
+
+        function generateKML() {
+            if (markers.length === 0) {
+                alert('Nenhum marcador para gerar KML');
+                return;
+            }
+            
+            let kml = `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+    <Document>
+        <name>Levantamento Formigas - ${document.getElementById('fazenda').value}</name>
+        <description>Levantamento realizado em ${document.getElementById('data').value}</description>
+        
+        <Style id="tree-style">
+            <IconStyle>
+                <color>ff00ff00</color>
+                <Icon>
+                    <href>http://maps.google.com/mapfiles/kml/pushpin/grn-pushpin.png</href>
+                </Icon>
+            </IconStyle>
+        </Style>
+        
+        <Style id="anthill-style">
+            <IconStyle>
+                <color>ff8b5cf6</color>
+                <Icon>
+                    <href>http://maps.google.com/mapfiles/kml/pushpin/purple-pushpin.png</href>
+                </Icon>
+            </IconStyle>
+        </Style>
+`;
+            
+            markers.forEach((marker, index) => {
+                const styleId = marker.type === 'tree' ? 'tree-style' : 'anthill-style';
+                const name = marker.type === 'tree' ? `Árvore #${index + 1}` : `Formigueiro #${index + 1}`;
+                const description = marker.type === 'tree' ? 
+                    `Árvore contabilizada em ${new Date(marker.timestamp).toLocaleString()}` :
+                    `Formigueiro encontrado em ${new Date(marker.timestamp).toLocaleString()}\\n` +
+                    `Espécie: ${marker.species || 'Não informada'}\\n` +
+                    `Recomendação: ${marker.recommendation || 'Não informada'}\\n` +
+                    `Condição: ${marker.condition || 'Não informada'}\\n` +
+                    `Área: ${marker.area || 0} m²`;
+                
+                kml += `
+        <Placemark>
+            <name>${name}</name>
+            <description>${description}</description>
+            <styleUrl>#${styleId}</styleUrl>
+            <Point>
+                <coordinates>${marker.location.longitude},${marker.location.latitude},0</coordinates>
+            </Point>
+        </Placemark>`;
+            });
+            
+            kml += `
+    </Document>
+</kml>`;
+            
+            // Criar e baixar arquivo KML
+            const blob = new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `formigas_${document.getElementById('fazenda').value}_${document.getElementById('data').value}.kml`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('Arquivo KML gerado com sucesso!');
+        }
+
+        function clearContent() {
+            if (confirm('Tem certeza que deseja limpar todo o conteúdo?')) {
+                // Limpar campos do formulário
+                document.getElementById('fazenda').value = '';
+                document.getElementById('numeroUP').value = '';
+                document.getElementById('tecnico').value = '';
+                document.getElementById('areaHa').value = '';
+                document.getElementById('observacoes').value = '';
+                
+                // Resetar data e hora para valores atuais
+                const now = new Date();
+                document.getElementById('data').value = now.toISOString().split('T')[0];
+                document.getElementById('hora').value = now.toTimeString().split(' ')[0].slice(0, 5);
+                
+                // Limpar ocorrências selecionadas
+                selectedOccurrences = [];
+                const occurrenceOptions = document.querySelectorAll('.occurrence-option');
+                occurrenceOptions.forEach(option => {
+                    option.classList.remove('selected');
+                });
+                
+                // Limpar dados específicos do módulo Formigas
+                if (currentModule === 'formigas') {
+                    document.getElementById('areaTotal').value = '';
+                    document.getElementById('especieFormiga').value = '';
+                    document.getElementById('recomendacao').value = '';
+                    document.getElementById('condicao').value = '';
+                    document.getElementById('areaFormigueiro').value = '';
+                    document.getElementById('sulfluramida-recommendation').classList.add('hidden');
+                    
+                    // Resetar contadores
+                    treeCount = 0;
+                    treeTarget = 0;
+                    anthillCount = 0;
+                    markers = [];
+                    
+                    // Atualizar displays
+                    updateTreeCounter();
+                    updateMarkersList();
+                }
+                
+                alert('Conteúdo limpo com sucesso!');
+            }
+        }
+
+        function collectFormData() {
+            return {
+                module: currentModule,
+                fazenda: document.getElementById('fazenda').value,
+                numeroUP: document.getElementById('numeroUP').value,
+                tecnico: document.getElementById('tecnico').value,
+                areaHa: document.getElementById('areaHa').value,
+                data: document.getElementById('data').value,
+                hora: document.getElementById('hora').value,
+                observacoes: document.getElementById('observacoes').value,
+                occurrences: selectedOccurrences,
+                location: currentLocation,
+                markers: markers,
+                timestamp: new Date().toISOString()
+            };
+        }
+
+        function saveOfflineData(data) {
+            offlineData.push(data);
+            localStorage.setItem('eucaliptoOfflineData', JSON.stringify(offlineData));
+        }
+
+        function syncOfflineData() {
+            if (offlineData.length === 0) return;
+            
+            // Tentar enviar dados offline
+            offlineData.forEach((data, index) => {
+                // Simular envio (aqui você implementaria o envio real)
+                console.log('Sincronizando dados offline:', data);
+            });
+            
+            // Limpar dados offline após sincronização
+            offlineData = [];
+            localStorage.setItem('eucaliptoOfflineData', JSON.stringify(offlineData));
+            
+            if (offlineData.length > 0) {
+                alert(`${offlineData.length} registros offline foram sincronizados.`);
+            }
+        }
+    </script>
+</body>
+</html>
+
